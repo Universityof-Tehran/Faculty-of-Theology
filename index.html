@@ -66,8 +66,9 @@ th{font-size:.85rem;color:var(--muted);font-weight:500}
 .qrbox{display:flex;justify-content:center}.qrbox canvas{width:min(100%,16rem);height:auto;border:1px solid var(--line);border-radius:6px}
 </style></head><body>
 <div id="app" dir="rtl" lang="fa"></div>
-<script type="application/json" id="state">{"exam":"آزمون نمونه","sample":true,"rev":0,"url":"","ranges":[{"from":1,"to":400,"floor":"1","cls":"101"},{"from":401,"to":800,"floor":"1","cls":"102"},{"from":801,"to":1232,"floor":"2","cls":"201"},{"from":1233,"to":2000,"floor":"4","cls":"101"}]}</script>
+<script type="application/json" id="state">{"exam":"آزمون نمونه","sample":false,"ranges":[{"from":7024605,"to":7024714,"building":"3","floor":"4","cls":"بهشتی"},{"from":7024715,"to":7024734,"building":"3","floor":"4","cls":"401"},{"from":7024735,"to":7024754,"building":"3","floor":"4","cls":"402"},{"from":7024755,"to":7024884,"building":"3","floor":"3","cls":"امتحانات"},{"from":7024885,"to":7025004,"building":"2","floor":"2","cls":"سایت"}],"rev":1797190887073,"url":""}</script>
 <script id="code">
+
 (function(){
 var styleEl=document.querySelector('style[data-keep]');
 var codeEl=document.getElementById('code');
@@ -90,7 +91,7 @@ function h(tag,attrs){
 }
 function findSeat(n){
   for(var i=0;i<state.ranges.length;i++){var r=state.ranges[i];
-    if(n>=r.from&&n<=r.to)return {floor:r.floor,cls:r.cls,seat:n-r.from+1};}
+    if(n>=r.from&&n<=r.to)return {building:r.building||'',floor:r.floor,cls:r.cls,seat:n-r.from+1};}
   return null;
 }
 
@@ -143,10 +144,11 @@ function findView(){
     var r=findSeat(n);
     if(!r){out.appendChild(h('p',{class:'msg',text:'شمارهٔ '+fa(n)+' در هیچ‌یک از بازه‌های این آزمون نیست. شماره را دوباره بررسی کنید یا از مسئول برگزاری بپرسید.'}));return;}
     var who=lookup.name.trim();
-    var sentence=(who?who:'داوطلب شمارهٔ '+fa(n))+' باید در طبقهٔ '+fa(r.floor)+'، کلاس '+fa(r.cls)+'، روی صندلی '+fa(r.seat)+' بنشیند.';
+    var sentence=(who?who:'داوطلب شمارهٔ '+fa(n))+' باید در '+(r.building?'ساختمان '+fa(r.building)+'، ':'')+'طبقهٔ '+fa(r.floor)+'، کلاس '+fa(r.cls)+'، روی صندلی '+fa(r.seat)+' بنشیند.';
     var res=h('div',{class:'result'},
       h('p',{class:'sentence',text:sentence}),
       h('div',{class:'tiles'},
+        r.building?h('div',{class:'tile'},h('span',{text:'ساختمان'}),h('b',{class:'num',text:fa(r.building)})):null,
         h('div',{class:'tile'},h('span',{text:'طبقه'}),h('b',{class:'num',text:fa(r.floor)})),
         h('div',{class:'tile'},h('span',{text:'کلاس'}),h('b',{class:'num',text:fa(r.cls)})),
         h('div',{class:'tile seat'},h('span',{text:'شمارهٔ صندلی'}),h('b',{class:'num',text:fa(r.seat)}))));
@@ -166,13 +168,14 @@ function findView(){
   var rows=state.ranges.map(function(r){
     return h('tr',null,
       h('td',{class:'num',text:fa(r.from)+' تا '+fa(r.to)}),
+      h('td',{class:'num',text:r.building?fa(r.building):'-'}),
       h('td',{class:'num',text:fa(r.floor)}),
       h('td',{class:'num',text:fa(r.cls)}),
       h('td',{class:'num',text:fa(r.to-r.from+1)}));
   });
   var table=h('div',{class:'panel'},h('h2',{text:'همهٔ بازه‌ها'}),
     h('div',{class:'scroll'},h('table',null,
-      h('thead',null,h('tr',null,h('th',{text:'شمارهٔ داوطلبی'}),h('th',{text:'طبقه'}),h('th',{text:'کلاس'}),h('th',{text:'ظرفیت'}))),
+      h('thead',null,h('tr',null,h('th',{text:'شمارهٔ داوطلبی'}),h('th',{text:'ساختمان'}),h('th',{text:'طبقه'}),h('th',{text:'کلاس'}),h('th',{text:'ظرفیت'}))),
       h('tbody',null,rows))));
   return [form,table];
 }
@@ -184,6 +187,7 @@ function validate(){
     var p='ردیف '+fa(idx+1)+': ';
     if(!(r.from>=0)||!(r.to>=0)||r.from===''||r.to===''){issues.push(p+'شمارهٔ شروع و پایان را وارد کنید.');return;}
     if(r.from>r.to)issues.push(p+'شمارهٔ شروع از شمارهٔ پایان بزرگ‌تر است.');
+    if(!String(r.building||'').trim())issues.push(p+'ساختمان خالی است.');
     if(!String(r.floor).trim())issues.push(p+'طبقه خالی است.');
     if(!String(r.cls).trim())issues.push(p+'کلاس خالی است.');
   });
@@ -195,7 +199,7 @@ function validate(){
   return issues;
 }
 function manageView(){
-  if(!draft)draft={exam:state.exam,ranges:state.ranges.map(function(r){return {from:r.from,to:r.to,floor:r.floor,cls:r.cls}})};
+  if(!draft)draft={exam:state.exam,ranges:state.ranges.map(function(r){return {from:r.from,to:r.to,building:r.building||'',floor:r.floor,cls:r.cls}})};
   var status=h('div',{id:'status',role:'status','aria-live':'polite'});
   var issuesBox=h('div',{id:'issues'});
   var total=h('p',{class:'eyebrow num',id:'total'});
@@ -228,6 +232,7 @@ function manageView(){
         h('div',{class:'rgrid'},
           inp('r'+i+'-from','از شمارهٔ','from',true),
           inp('r'+i+'-to','تا شمارهٔ','to',true),
+          inp('r'+i+'-bld','ساختمان','building',false),
           inp('r'+i+'-floor','طبقه','floor',false),
           inp('r'+i+'-cls','کلاس','cls',false)),
         h('div',{class:'rfoot'},h('span',{id:'cap-'+i,class:'num'}),
@@ -243,7 +248,7 @@ function manageView(){
     draft.ranges=[];clearArmed=false;clearBtn.textContent='پاک کردن همهٔ ردیف‌ها';clearBtn.className='btn ghost';buildRows();refresh();}});
   var addBtn=h('button',{class:'btn ghost',type:'button',text:'افزودن بازه',onclick:function(){
     var last=draft.ranges.reduce(function(m,r){return r.to!==''&&r.to>m?r.to:m},0);
-    draft.ranges.push({from:last+1,to:last+100,floor:'',cls:''});buildRows();refresh();
+    draft.ranges.push({from:last+1,to:last+100,building:(draft.ranges.length?draft.ranges[draft.ranges.length-1].building:''),floor:'',cls:''});buildRows();refresh();
     var f=document.getElementById('r'+(draft.ranges.length-1)+'-floor');if(f)f.focus();}});
   buildRows();
   var intro=state.sample?h('p',{class:'msg info',text:'بازه‌های فعلی نمونه‌اند. آن‌ها را با بازه‌های واقعی آزمون جایگزین کنید و ذخیره کنید.'}):null;
@@ -263,7 +268,7 @@ function manageView(){
     var is=validate();if(is.length||saving)return;
     saving=true;saveBtn.disabled=true;status.textContent='';
     var next={exam:draft.exam.trim()||'آزمون',sample:false,
-      ranges:draft.ranges.map(function(r){return {from:r.from,to:r.to,floor:String(r.floor).trim(),cls:String(r.cls).trim()}}).sort(function(a,b){return a.from-b.from})};
+      ranges:draft.ranges.map(function(r){return {from:r.from,to:r.to,building:String(r.building||'').trim(),floor:String(r.floor).trim(),cls:String(r.cls).trim()}}).sort(function(a,b){return a.from-b.from})};
     next.rev=Date.now();next.url=state.url||'';
     state=next;
     try{localStorage.setItem('seat-state',JSON.stringify(next));}catch(e){}
