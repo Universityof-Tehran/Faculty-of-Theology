@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>جای نشستن داوطلبان</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap">
+<style data-keep>
+/* Layout: one narrow column, wayfinding-sign tiles for floor / room / seat; manage tab only for organizers */
+:root{
+  --bg:#f2f4f3; --surface:#ffffff; --fg:#13211f; --muted:#52615e; --line:#d3dbd8;
+  --accent:#0d5c52; --accent-fg:#ffffff; --sign:#f4b81c; --sign-fg:#2b2000;
+  --danger:#a8281c; --danger-bg:#fbe9e6; --ok-bg:#e3f2ee;
+  --font:"Vazirmatn",Tahoma,"Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1816; --surface:#17231f; --fg:#e7efec; --muted:#9db0aa; --line:#2b3b36;
+  --accent:#5fc7b6; --accent-fg:#06211c; --sign:#f4b81c; --sign-fg:#2b2000;
+  --danger:#ff9d90; --danger-bg:#3a1b17; --ok-bg:#1a2f29; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1816; --surface:#17231f; --fg:#e7efec; --muted:#9db0aa; --line:#2b3b36;
+  --accent:#5fc7b6; --accent-fg:#06211c; --sign:#f4b81c; --sign-fg:#2b2000;
+  --danger:#ff9d90; --danger-bg:#3a1b17; --ok-bg:#1a2f29; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.7;
+  padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:44rem;margin-inline:auto;display:flex;flex-direction:column;gap:20px}
+.eyebrow{margin:0;color:var(--muted);font-size:.85rem;letter-spacing:.02em}
+h1{margin:0;font-size:1.6rem;line-height:1.35;text-wrap:balance}
+h2{margin:0;font-size:1.1rem}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line)}
+.tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:8px 14px;cursor:pointer;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+label{font-size:.9rem;color:var(--muted)}
+input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 11px;min-width:0;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-weight:600;border:0;border-radius:6px;padding:10px 18px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--fg);border:1px solid var(--line);font-weight:500}
+.btn.warn{background:var(--danger);color:var(--surface)}
+.row-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.result{display:flex;flex-direction:column;gap:14px}
+.sentence{margin:0;font-size:1.05rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:10px}
+.tile{border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:0;background:var(--accent);color:var(--accent-fg);min-width:0}
+.tile.seat{background:var(--sign);color:var(--sign-fg)}
+.tile span{font-size:.85rem;opacity:.85}
+.tile b{font-size:2.4rem;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.msg{margin:0;padding:10px 12px;border-radius:6px;background:var(--danger-bg);color:var(--danger)}
+.msg.ok{background:var(--ok-bg);color:var(--fg)}
+.msg.info{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:20rem}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.85rem;color:var(--muted);font-weight:500}
+.rng{display:flex;flex-direction:column;gap:10px}
+.rrow{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:10px}
+.rfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
+.issues{margin:0;padding-inline-start:1.2rem}
+.foot{text-align:center}
+.link{font:inherit;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:6px}
+@media (prefers-reduced-motion:no-preference){.result .tile{animation:rise .25s ease-out}}
+@keyframes rise{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
+
+.qrbox{display:flex;justify-content:center}.qrbox canvas{width:min(100%,16rem);height:auto;border:1px solid var(--line);border-radius:6px}
+</style></head><body>
+<div id="app" dir="rtl" lang="fa"></div>
+<script type="application/json" id="state">{"exam":"آزمون نمونه","sample":true,"rev":0,"url":"","ranges":[{"from":1,"to":400,"floor":"1","cls":"101"},{"from":401,"to":800,"floor":"1","cls":"102"},{"from":801,"to":1232,"floor":"2","cls":"201"},{"from":1233,"to":2000,"floor":"4","cls":"101"}]}</script>
+<script id="code">
+(function(){
+var styleEl=document.querySelector('style[data-keep]');
+var codeEl=document.getElementById('code');
+var STYLE_TXT=styleEl?styleEl.textContent:'';
+var CODE_TXT=codeEl?codeEl.textContent:'';
+var state=JSON.parse(document.getElementById('state').textContent);
+try{var ls=JSON.parse(localStorage.getItem('seat-state')||'null');if(ls&&ls.rev>(state.rev||0))state=ls;}catch(e){}
+var app=document.getElementById('app');
+var canEdit=false,showAdmin=false,tab='find',draft=null,saving=false;
+var lookup={name:'',num:'',searched:false};
+
+function fa(v){return String(v).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]});}
+function norm(s){return String(s).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)}).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[^\d]/g,'');}
+function h(tag,attrs){
+  var el=document.createElement(tag);
+  if(attrs)for(var k in attrs){var v=attrs[k];if(v===false||v==null)continue;
+    if(k==='class')el.className=v;else if(k==='text')el.textContent=v;else if(k.slice(0,2)==='on')el.addEventListener(k.slice(2),v);else el.setAttribute(k,v===true?'':v);}
+  (function add(list){for(var i=0;i<list.length;i++){var c=list[i];if(c==null||c===false)continue;if(Array.isArray(c)){add(c);continue;}el.appendChild(typeof c==='string'?document.createTextNode(c):c);}})(Array.prototype.slice.call(arguments,2));
+  return el;
+}
+function findSeat(n){
+  for(var i=0;i<state.ranges.length;i++){var r=state.ranges[i];
+    if(n>=r.from&&n<=r.to)return {floor:r.floor,cls:r.cls,seat:n-r.from+1};}
+  return null;
+}
+
+
+function download(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}
+function loadQR(cb,fail){
+  if(window.qrcode){cb();return;}
+  var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  s.onload=cb;s.onerror=fail;document.head.appendChild(s);
+}
+function qrPanel(){
+  var urlIn=h('input',{id:'qr-url',type:'url',dir:'ltr',autocomplete:'off',placeholder:'https://example.com/index.html'});
+  urlIn.value=state.url||'';
+  var canvas=h('canvas',{width:'480',height:'480',hidden:true,'aria-label':'کد QR صفحه'});
+  var msg=h('div',{role:'status','aria-live':'polite'});
+  var dlBtn=h('button',{class:'btn ghost',type:'button',hidden:true,text:'دانلود تصویر QR',onclick:function(){
+    canvas.toBlob(function(b){if(b)download(b,'seat-finder-qr.png');});}});
+  function draw(){
+    msg.textContent='';
+    var u=urlIn.value.trim();
+    if(!/^https?:\/\/\S+$/i.test(u)){msg.appendChild(h('p',{class:'msg',text:'آدرس کامل صفحه را با https:// وارد کنید.'}));return;}
+    state.url=u;
+    try{var cur=JSON.parse(localStorage.getItem('seat-state')||'null')||state;cur.url=u;localStorage.setItem('seat-state',JSON.stringify(cur));}catch(e){}
+    loadQR(function(){
+      var qr=window.qrcode(0,'M');qr.addData(u);qr.make();
+      var n=qr.getModuleCount(),quiet=4,total=n+quiet*2,size=480,cell=Math.floor(size/total),off=Math.floor((size-cell*n)/2);
+      var ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000000';
+      for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect(off+c*cell,off+r*cell,cell,cell);
+      canvas.hidden=false;dlBtn.hidden=false;
+      msg.appendChild(h('p',{class:'msg ok',text:'کد آماده است. آن را چاپ کنید یا دانلود کنید. با تغییر بازه‌ها لازم نیست کد را عوض کنید، به شرط اینکه آدرس صفحه همان بماند.'}));
+    },function(){msg.appendChild(h('p',{class:'msg',text:'ساخت کد نیاز به اینترنت دارد و بارگذاری آن انجام نشد. دوباره تلاش کنید.'}));});
+  }
+  if(urlIn.value)setTimeout(draw,0);
+  return h('div',{class:'panel'},
+    h('h2',{text:'کد QR برای داوطلبان'}),
+    h('p',{class:'eyebrow',text:'پس از بارگذاری فایل روی یک میزبان، آدرس نهایی صفحه را اینجا بگذارید.'}),
+    h('div',{class:'field'},h('label',{for:'qr-url',text:'آدرس صفحه'}),urlIn),
+    h('div',{class:'row-actions'},h('button',{class:'btn',type:'button',text:'ساخت کد QR',onclick:draw}),dlBtn),
+    msg,h('div',{class:'qrbox'},canvas));
+}
+
+/* ---------- find view ---------- */
+function findView(){
+  var out=h('div',{id:'out',role:'status','aria-live':'polite'});
+  function show(){
+    out.textContent='';
+    if(!lookup.searched)return;
+    var n=parseInt(norm(lookup.num),10);
+    if(isNaN(n)){out.appendChild(h('p',{class:'msg',text:'شمارهٔ داوطلبی را وارد کنید.'}));return;}
+    var r=findSeat(n);
+    if(!r){out.appendChild(h('p',{class:'msg',text:'شمارهٔ '+fa(n)+' در هیچ‌یک از بازه‌های این آزمون نیست. شماره را دوباره بررسی کنید یا از مسئول برگزاری بپرسید.'}));return;}
+    var who=lookup.name.trim();
+    var sentence=(who?who:'داوطلب شمارهٔ '+fa(n))+' باید در طبقهٔ '+fa(r.floor)+'، کلاس '+fa(r.cls)+'، روی صندلی '+fa(r.seat)+' بنشیند.';
+    var res=h('div',{class:'result'},
+      h('p',{class:'sentence',text:sentence}),
+      h('div',{class:'tiles'},
+        h('div',{class:'tile'},h('span',{text:'طبقه'}),h('b',{class:'num',text:fa(r.floor)})),
+        h('div',{class:'tile'},h('span',{text:'کلاس'}),h('b',{class:'num',text:fa(r.cls)})),
+        h('div',{class:'tile seat'},h('span',{text:'شمارهٔ صندلی'}),h('b',{class:'num',text:fa(r.seat)}))));
+    out.appendChild(res);
+  }
+  var form=h('form',{class:'panel',novalidate:true,onsubmit:function(e){
+      e.preventDefault();lookup.name=nameIn.value;lookup.num=numIn.value;lookup.searched=true;show();}},
+    h('div',{class:'field'},h('label',{for:'f-num',text:'شمارهٔ داوطلبی'}),null),
+    h('div',{class:'field'},h('label',{for:'f-name',text:'نام داوطلب (اختیاری)'}),null),
+    h('div',{class:'row-actions'},h('button',{class:'btn',type:'submit',text:'نمایش جای من'})),
+    out);
+  var numIn=h('input',{id:'f-num',type:'text',inputmode:'numeric',autocomplete:'off',class:'num',value:lookup.num,placeholder:'مثلاً ۱۰۰'});
+  var nameIn=h('input',{id:'f-name',type:'text',autocomplete:'off',value:lookup.name,placeholder:'مثلاً امین'});
+  numIn.value=lookup.num;nameIn.value=lookup.name;
+  form.children[0].appendChild(numIn);form.children[1].appendChild(nameIn);
+  show();
+  var rows=state.ranges.map(function(r){
+    return h('tr',null,
+      h('td',{class:'num',text:fa(r.from)+' تا '+fa(r.to)}),
+      h('td',{class:'num',text:fa(r.floor)}),
+      h('td',{class:'num',text:fa(r.cls)}),
+      h('td',{class:'num',text:fa(r.to-r.from+1)}));
+  });
+  var table=h('div',{class:'panel'},h('h2',{text:'همهٔ بازه‌ها'}),
+    h('div',{class:'scroll'},h('table',null,
+      h('thead',null,h('tr',null,h('th',{text:'شمارهٔ داوطلبی'}),h('th',{text:'طبقه'}),h('th',{text:'کلاس'}),h('th',{text:'ظرفیت'}))),
+      h('tbody',null,rows))));
+  return [form,table];
+}
+
+/* ---------- manage view ---------- */
+function validate(){
+  var issues=[],list=draft.ranges,i;
+  list.forEach(function(r,idx){
+    var p='ردیف '+fa(idx+1)+': ';
+    if(!(r.from>=0)||!(r.to>=0)||r.from===''||r.to===''){issues.push(p+'شمارهٔ شروع و پایان را وارد کنید.');return;}
+    if(r.from>r.to)issues.push(p+'شمارهٔ شروع از شمارهٔ پایان بزرگ‌تر است.');
+    if(!String(r.floor).trim())issues.push(p+'طبقه خالی است.');
+    if(!String(r.cls).trim())issues.push(p+'کلاس خالی است.');
+  });
+  var ok=list.filter(function(r){return r.from!==''&&r.to!==''&&r.from>=0&&r.to>=0});
+  for(i=0;i<ok.length;i++)for(var j=i+1;j<ok.length;j++){
+    if(ok[i].from<=ok[j].to&&ok[j].from<=ok[i].to)issues.push('بازهٔ '+fa(ok[i].from)+' تا '+fa(ok[i].to)+' با بازهٔ '+fa(ok[j].from)+' تا '+fa(ok[j].to)+' هم‌پوشانی دارد.');
+  }
+  if(!list.length)issues.push('دست‌کم یک بازه لازم است.');
+  return issues;
+}
+function manageView(){
+  if(!draft)draft={exam:state.exam,ranges:state.ranges.map(function(r){return {from:r.from,to:r.to,floor:r.floor,cls:r.cls}})};
+  var status=h('div',{id:'status',role:'status','aria-live':'polite'});
+  var issuesBox=h('div',{id:'issues'});
+  var total=h('p',{class:'eyebrow num',id:'total'});
+  var saveBtn=h('button',{class:'btn',type:'button',text:'ذخیره و دانلود فایل به‌روز',onclick:save});
+  var list=h('div',{class:'rng'});
+  function refresh(){
+    var is=validate();
+    issuesBox.textContent='';
+    if(is.length){var ul=h('ul',{class:'issues'});is.forEach(function(t){ul.appendChild(h('li',{text:t}))});issuesBox.appendChild(h('div',{class:'msg'},ul));}
+    saveBtn.disabled=is.length>0||saving;
+    var cap=0;draft.ranges.forEach(function(r,i){
+      var c=(r.from!==''&&r.to!==''&&r.to>=r.from)?r.to-r.from+1:0;cap+=c;
+      var el=document.getElementById('cap-'+i);if(el)el.textContent='ظرفیت: '+fa(c)+' صندلی';
+    });
+    total.textContent='جمع ظرفیت: '+fa(cap)+' صندلی';
+  }
+  function buildRows(){
+    list.textContent='';
+    draft.ranges.forEach(function(r,i){
+      function inp(id,label,key,numeric){
+        var el=h('input',{id:id,type:'text',inputmode:numeric?'numeric':null,class:numeric?'num':null,autocomplete:'off'});
+        el.value=numeric?(r[key]===''?'':fa(r[key])):r[key];
+        el.addEventListener('input',function(){
+          if(numeric){var d=norm(el.value);r[key]=d===''?'':parseInt(d,10);}else r[key]=el.value;
+          refresh();
+        });
+        return h('div',{class:'field'},h('label',{for:id,text:label}),el);
+      }
+      list.appendChild(h('div',{class:'rrow'},
+        h('div',{class:'rgrid'},
+          inp('r'+i+'-from','از شمارهٔ','from',true),
+          inp('r'+i+'-to','تا شمارهٔ','to',true),
+          inp('r'+i+'-floor','طبقه','floor',false),
+          inp('r'+i+'-cls','کلاس','cls',false)),
+        h('div',{class:'rfoot'},h('span',{id:'cap-'+i,class:'num'}),
+          h('button',{class:'btn ghost',type:'button',text:'حذف ردیف',onclick:function(){draft.ranges.splice(i,1);buildRows();refresh();}}))));
+    });
+  }
+  var examIn=h('input',{id:'exam',type:'text',autocomplete:'off'});
+  examIn.value=draft.exam;
+  examIn.addEventListener('input',function(){draft.exam=examIn.value;});
+  var clearArmed=false;
+  var clearBtn=h('button',{class:'btn ghost',type:'button',text:'پاک کردن همهٔ ردیف‌ها',onclick:function(){
+    if(!clearArmed){clearArmed=true;clearBtn.textContent='برای تأیید دوباره بزنید';clearBtn.className='btn warn';return;}
+    draft.ranges=[];clearArmed=false;clearBtn.textContent='پاک کردن همهٔ ردیف‌ها';clearBtn.className='btn ghost';buildRows();refresh();}});
+  var addBtn=h('button',{class:'btn ghost',type:'button',text:'افزودن بازه',onclick:function(){
+    var last=draft.ranges.reduce(function(m,r){return r.to!==''&&r.to>m?r.to:m},0);
+    draft.ranges.push({from:last+1,to:last+100,floor:'',cls:''});buildRows();refresh();
+    var f=document.getElementById('r'+(draft.ranges.length-1)+'-floor');if(f)f.focus();}});
+  buildRows();
+  var intro=state.sample?h('p',{class:'msg info',text:'بازه‌های فعلی نمونه‌اند. آن‌ها را با بازه‌های واقعی آزمون جایگزین کنید و ذخیره کنید.'}):null;
+  var panel=h('div',{class:'panel'},
+    h('h2',{text:'تنظیم بازه‌ها'}),
+    intro,
+    h('p',{class:'eyebrow',text:'شمارهٔ صندلی هر داوطلب برابر جایگاه او در بازه است؛ نخستین شمارهٔ بازه صندلی ۱ است.'}),
+    h('div',{class:'field'},h('label',{for:'exam',text:'نام آزمون'}),examIn),
+    list,
+    h('div',{class:'row-actions'},addBtn,clearBtn),
+    total,issuesBox,
+    h('div',{class:'row-actions'},saveBtn),status);
+  refresh();
+  return [panel,qrPanel()];
+
+  function save(){
+    var is=validate();if(is.length||saving)return;
+    saving=true;saveBtn.disabled=true;status.textContent='';
+    var next={exam:draft.exam.trim()||'آزمون',sample:false,
+      ranges:draft.ranges.map(function(r){return {from:r.from,to:r.to,floor:String(r.floor).trim(),cls:String(r.cls).trim()}}).sort(function(a,b){return a.from-b.from})};
+    next.rev=Date.now();next.url=state.url||'';
+    state=next;
+    try{localStorage.setItem('seat-state',JSON.stringify(next));}catch(e){}
+    var json=JSON.stringify(next).replace(/</g,'\\u003c');
+    var doc='<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<title>جای نشستن داوطلبان</title>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap">\n<style data-keep>'+STYLE_TXT+'</style></head><body>\n<div id="app" dir="rtl" lang="fa"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="code">\n'+CODE_TXT+'<\/script>\n</body></html>';
+    saving=false;refresh();status.textContent='';
+    download(new Blob([doc],{type:'text/html'}),'index.html');
+    status.appendChild(h('p',{class:'msg ok',text:'ذخیره شد و فایل index.html دانلود شد. برای دیدن تغییر توسط داوطلبان، این فایل را جای فایل قبلی در میزبان صفحه بارگذاری کنید.'}));
+  }
+}
+
+/* ---------- shell ---------- */
+function render(){
+  app.textContent='';
+  var wrap=h('div',{class:'wrap'});
+  wrap.appendChild(h('header',null,h('p',{class:'eyebrow',text:'جای نشستن در جلسهٔ آزمون'}),h('h1',{text:state.exam})));
+  var adminOn=canEdit||showAdmin;
+  if(adminOn){
+    wrap.appendChild(h('div',{class:'tabs',role:'tablist'},
+      h('button',{class:'tab',role:'tab','aria-selected':String(tab==='find'),text:'جستجوی داوطلب',onclick:function(){tab='find';render();}}),
+      h('button',{class:'tab',role:'tab','aria-selected':String(tab==='manage'),text:'مدیریت بازه‌ها',onclick:function(){tab='manage';render();}})));
+  }
+  (adminOn&&tab==='manage'?manageView():findView()).forEach(function(n){wrap.appendChild(n)});
+  if(!adminOn)wrap.appendChild(h('div',{class:'foot'},h('button',{class:'link',type:'button',text:'ورود مسئولان برگزاری',onclick:function(){showAdmin=true;tab='manage';render();}})));
+  app.appendChild(wrap);
+}
+render();
+})();
+</script>
+</body></html>
