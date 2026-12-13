@@ -66,7 +66,7 @@ th{font-size:.85rem;color:var(--muted);font-weight:500}
 .qrbox{display:flex;justify-content:center}.qrbox canvas{width:min(100%,16rem);height:auto;border:1px solid var(--line);border-radius:6px}
 </style></head><body>
 <div id="app" dir="rtl" lang="fa"></div>
-<script type="application/json" id="state">{"exam":"آزمون نمونه","sample":false,"ranges":[{"from":7024605,"to":7024714,"building":"3","floor":"4","cls":"بهشتی"},{"from":7024715,"to":7024734,"building":"3","floor":"4","cls":"401"},{"from":7024735,"to":7024754,"building":"3","floor":"4","cls":"402"},{"from":7024755,"to":7024884,"building":"3","floor":"3","cls":"امتحانات"},{"from":7024885,"to":7025004,"building":"2","floor":"2","cls":"سایت"}],"rev":1797192552268,"url":""}</script>
+<script type="application/json" id="state">{"exam":"آزمون نمونه","sample":false,"ranges":[{"from":7024605,"to":7024714,"building":"3","floor":"4","cls":"بهشتی"},{"from":7024715,"to":7024734,"building":"3","floor":"4","cls":"401"},{"from":7024735,"to":7024754,"building":"3","floor":"4","cls":"402"},{"from":7024755,"to":7024884,"building":"3","floor":"3","cls":"امتحانات"},{"from":7024885,"to":7025004,"building":"2","floor":"2","cls":"سایت"}],"rev":1797193527557,"url":""}</script>
 <script id="code">
 
 (function(){
@@ -91,7 +91,7 @@ function h(tag,attrs){
 }
 function findSeat(n){
   for(var i=0;i<state.ranges.length;i++){var r=state.ranges[i];
-    if(n>=r.from&&n<=r.to){var seat=n-r.from+1;return {building:r.building||'',floor:r.floor,cls:r.cls,seat:seat,row:seat};}}
+    if(n>=r.from&&n<=r.to){var seat=n-r.from+1;return {building:r.building||'',floor:r.floor,cls:r.cls,seat:seat,row:0};}}
   return null;
 }
 
@@ -175,7 +175,7 @@ function findView(){
   });
   var table=h('div',{class:'panel'},h('h2',{text:'همهٔ بازه‌ها'}),
     h('div',{class:'scroll'},h('table',null,
-      h('thead',null,h('tr',null,h('th',{text:'شمارهٔ داوطلبی'}),h('th',{text:'ساختمان'}),h('th',{text:'طبقه'}),h('th',{text:'کلاس'}),h('th',{text:'تعداد ردیف'}))),
+      h('thead',null,h('tr',null,h('th',{text:'شمارهٔ داوطلبی'}),h('th',{text:'ساختمان'}),h('th',{text:'طبقه'}),h('th',{text:'کلاس'}),h('th',{text:'ظرفیت'}))),
       h('tbody',null,rows))));
   return [form,table];
 }
@@ -212,7 +212,7 @@ function manageView(){
     saveBtn.disabled=is.length>0||saving;
     var cap=0;draft.ranges.forEach(function(r,i){
       var c=(r.from!==''&&r.to!==''&&r.to>=r.from)?r.to-r.from+1:0;cap+=c;
-      var el=document.getElementById('cap-'+i);if(el)el.textContent='ظرفیت: '+fa(c)+' ردیف';
+      var el=document.getElementById('cap-'+i);if(el)el.textContent='ظرفیت: '+fa(c)+' صندلی';
     });
     total.textContent='جمع ظرفیت: '+fa(cap)+' صندلی';
   }
@@ -255,7 +255,7 @@ function manageView(){
   var panel=h('div',{class:'panel'},
     h('h2',{text:'تنظیم بازه‌ها'}),
     intro,
-    h('p',{class:'eyebrow',text:'شمارهٔ ردیف هر داوطلب برابر جایگاه او در بازه است؛ نخستین شمارهٔ بازه ردیف ۱ است.'}),
+    h('p',{class:'eyebrow',text:'شمارهٔ صندلی هر داوطلب برابر جایگاه او در بازه است؛ نخستین شمارهٔ بازه صندلی ۱ است.'}),
     h('div',{class:'field'},h('label',{for:'exam',text:'نام آزمون'}),examIn),
     list,
     h('div',{class:'row-actions'},addBtn,clearBtn),
