@@ -1,35 +1,35 @@
 {
-  "exam": "آزمون نمونه",
-  "sample": true,
-  "url": "",
+  "exam": "گردشگری",
+  "sample": false,
+  "url": "https://universityof-tehran.github.io/Faculty-of-Theology/",
   "ranges": [
     {
-      "from": 1,
-      "to": 400,
-      "building": "الف",
-      "floor": "1",
-      "cls": "101"
-    },
-    {
-      "from": 401,
-      "to": 800,
-      "building": "الف",
-      "floor": "1",
-      "cls": "102"
-    },
-    {
-      "from": 801,
-      "to": 1232,
-      "building": "ب",
-      "floor": "2",
-      "cls": "201"
-    },
-    {
-      "from": 1233,
-      "to": 2000,
-      "building": "ب",
+      "from": 7024605,
+      "to": 7024714,
+      "building": "3",
       "floor": "4",
-      "cls": "101"
+      "cls": "بهشتی"
+    },
+    {
+      "from": 7024715,
+      "to": 7024734,
+      "building": "3",
+      "floor": "4",
+      "cls": "401"
+    },
+    {
+      "from": 7024735,
+      "to": 7024754,
+      "building": "3",
+      "floor": "4",
+      "cls": "402"
+    },
+    {
+      "from": 7024755,
+      "to": 7024884,
+      "building": "3",
+      "floor": "3",
+      "cls": "امتحانات"
     }
   ]
 }
