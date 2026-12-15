@@ -74,7 +74,6 @@ var codeEl=document.getElementById('code');
 var STYLE_TXT=styleEl?styleEl.textContent:'';
 var CODE_TXT=codeEl?codeEl.textContent:'';
 var state=JSON.parse(document.getElementById('state').textContent);
-try{var ls=JSON.parse(localStorage.getItem('seat-state')||'null');if(ls&&ls.rev>(state.rev||0))state=ls;}catch(e){}
 var app=document.getElementById('app');
 var canEdit=false,showAdmin=false,tab='find',draft=null,saving=false;
 var lookup={name:'',num:'',searched:false};
@@ -103,7 +102,7 @@ function loadQR(cb,fail){
 }
 function qrPanel(){
   var urlIn=h('input',{id:'qr-url',type:'url',dir:'ltr',autocomplete:'off',placeholder:'https://example.com/index.html'});
-  urlIn.value=state.url||'';
+  urlIn.value=state.url||(/^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/index\.html$/,''):'');
   var canvas=h('canvas',{width:'480',height:'480',hidden:true,'aria-label':'کد QR صفحه'});
   var msg=h('div',{role:'status','aria-live':'polite'});
   var dlBtn=h('button',{class:'btn ghost',type:'button',hidden:true,text:'دانلود تصویر QR',onclick:function(){
@@ -113,7 +112,6 @@ function qrPanel(){
     var u=urlIn.value.trim();
     if(!/^https?:\/\/\S+$/i.test(u)){msg.appendChild(h('p',{class:'msg',text:'آدرس کامل صفحه را با https:// وارد کنید.'}));return;}
     state.url=u;
-    try{var cur=JSON.parse(localStorage.getItem('seat-state')||'null')||state;cur.url=u;localStorage.setItem('seat-state',JSON.stringify(cur));}catch(e){}
     loadQR(function(){
       var qr=window.qrcode(0,'M');qr.addData(u);qr.make();
       var n=qr.getModuleCount(),quiet=4,total=n+quiet*2,size=480,cell=Math.floor(size/total),off=Math.floor((size-cell*n)/2);
@@ -202,13 +200,26 @@ function manageView(){
   var status=h('div',{id:'status',role:'status','aria-live':'polite'});
   var issuesBox=h('div',{id:'issues'});
   var total=h('p',{class:'eyebrow num',id:'total'});
-  var saveBtn=h('button',{class:'btn',type:'button',text:'ذخیره و دانلود فایل به‌روز',onclick:save});
+  var saveBtn=h('button',{class:'btn',type:'button',text:'ذخیره و انتشار برای داوطلبان',onclick:publish});
+  var backupBtn=h('button',{class:'btn ghost',type:'button',text:'دانلود نسخهٔ پشتیبان (index.html)',onclick:backup});
+  var jsonBtn=h('button',{class:'btn ghost',type:'button',text:'دانلود ranges.json',onclick:function(){
+    if(validate().length)return;download(new Blob([JSON.stringify(nextData(),null,2)],{type:'application/json'}),'ranges.json');}});
+  var repoIn=h('input',{id:'gh-repo',type:'text',dir:'ltr',autocomplete:'off',placeholder:'نام‌کاربری/نام‌مخزن'});
+  var tokenIn=h('input',{id:'gh-token',type:'password',dir:'ltr',autocomplete:'off',placeholder:'github_pat_...'});
+  var remember=h('input',{id:'gh-remember',type:'checkbox',checked:true});
+  (function(){
+    var repo='';
+    if(/\.github\.io$/.test(location.hostname)){var o=location.hostname.split('.')[0],r=location.pathname.split('/')[1];repo=o+'/'+(r||o+'.github.io');}
+    var tok='';
+    try{repo=repo||localStorage.getItem('seat-repo')||'';tok=localStorage.getItem('seat-token')||'';}catch(e){}
+    repoIn.value=repo;tokenIn.value=tok;
+  })();
   var list=h('div',{class:'rng'});
   function refresh(){
     var is=validate();
     issuesBox.textContent='';
     if(is.length){var ul=h('ul',{class:'issues'});is.forEach(function(t){ul.appendChild(h('li',{text:t}))});issuesBox.appendChild(h('div',{class:'msg'},ul));}
-    saveBtn.disabled=is.length>0||saving;
+    saveBtn.disabled=is.length>0||saving;backupBtn.disabled=is.length>0;jsonBtn.disabled=is.length>0;
     var cap=0;draft.ranges.forEach(function(r,i){
       var c=(r.from!==''&&r.to!==''&&r.to>=r.from)?r.to-r.from+1:0;cap+=c;
       var el=document.getElementById('cap-'+i);if(el)el.textContent='ظرفیت: '+fa(c)+' صندلی';
@@ -259,23 +270,68 @@ function manageView(){
     list,
     h('div',{class:'row-actions'},addBtn,clearBtn),
     total,issuesBox,
-    h('div',{class:'row-actions'},saveBtn),status);
+    h('div',{class:'field'},h('label',{for:'gh-repo',text:'مخزن GitHub'}),repoIn),
+    h('div',{class:'field'},h('label',{for:'gh-token',text:'توکن GitHub (فقط روی همین دستگاه می‌ماند)'}),tokenIn),
+    h('label',{for:'gh-remember',class:'eyebrow'},remember,' توکن را در این مرورگر نگه دار'),
+    h('div',{class:'row-actions'},saveBtn),status,
+    h('p',{class:'eyebrow',text:'اگر GitHub در دسترس نبود، از این دو دکمه فایل بگیرید و خودتان در مخزن بارگذاری کنید.'}),
+    h('div',{class:'row-actions'},backupBtn,jsonBtn));
   refresh();
   return [panel,qrPanel()];
 
-  function save(){
-    var is=validate();if(is.length||saving)return;
-    saving=true;saveBtn.disabled=true;status.textContent='';
-    var next={exam:draft.exam.trim()||'آزمون',sample:false,
+  function nextData(){
+    return {exam:draft.exam.trim()||'آزمون',sample:false,url:state.url||'',
       ranges:draft.ranges.map(function(r){return {from:r.from,to:r.to,building:String(r.building||'').trim(),floor:String(r.floor).trim(),cls:String(r.cls).trim()}}).sort(function(a,b){return a.from-b.from})};
-    next.rev=Date.now();next.url=state.url||'';
-    state=next;
-    try{localStorage.setItem('seat-state',JSON.stringify(next));}catch(e){}
-    var json=JSON.stringify(next).replace(/</g,'\\u003c');
+  }
+  function say(cls,text){status.textContent='';status.appendChild(h('p',{class:cls,text:text}));}
+  function backup(){
+    if(validate().length)return;
+    var json=JSON.stringify(nextData()).replace(/</g,'\\u003c');
     var doc='<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<title>جای نشستن داوطلبان</title>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap">\n<style data-keep>'+STYLE_TXT+'</style></head><body>\n<div id="app" dir="rtl" lang="fa"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="code">\n'+CODE_TXT+'<\/script>\n</body></html>';
-    saving=false;refresh();status.textContent='';
     download(new Blob([doc],{type:'text/html'}),'index.html');
-    status.appendChild(h('p',{class:'msg ok',text:'ذخیره شد و فایل index.html دانلود شد. برای دیدن تغییر توسط داوطلبان، این فایل را جای فایل قبلی در میزبان صفحه بارگذاری کنید.'}));
+    say('msg ok','فایل index.html دانلود شد. آن را در مخزن جای فایل قبلی بارگذاری کنید.');
+  }
+  function publish(){
+    if(validate().length||saving)return;
+    var repo=repoIn.value.trim(),token=tokenIn.value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){say('msg','مخزن را به شکل نام‌کاربری/نام‌مخزن بنویسید.');return;}
+    if(!token){say('msg','توکن GitHub را وارد کنید.');return;}
+    saving=true;refresh();say('msg info','در حال ذخیره در GitHub...');
+    var next=nextData();
+    var text=JSON.stringify(next,null,2)+'\n';
+    var b64=btoa(unescape(encodeURIComponent(text)));
+    var api='https://api.github.com/repos/'+repo+'/contents/ranges.json';
+    var hdr={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    function getSha(){
+      return fetch(api+'?t='+Date.now(),{headers:hdr,cache:'no-store'}).then(function(r){
+        if(r.status===404)return null;
+        if(!r.ok)throw {status:r.status};
+        return r.json().then(function(j){return j.sha;});
+      });
+    }
+    function put(sha){
+      var body={message:'Update ranges',content:b64};if(sha)body.sha=sha;
+      return fetch(api,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hdr),body:JSON.stringify(body)}).then(function(r){
+        if(!r.ok)throw {status:r.status};return r.json();
+      });
+    }
+    getSha().then(put).catch(function(e){
+      if(e&&(e.status===409||e.status===422))return getSha().then(put);
+      throw e;
+    }).then(function(){
+      state=next;
+      try{localStorage.setItem('seat-repo',repo);if(remember.checked)localStorage.setItem('seat-token',token);else localStorage.removeItem('seat-token');}catch(e){}
+      saving=false;refresh();
+      say('msg ok','ذخیره شد. تغییر حدود یک تا دو دقیقه دیگر برای داوطلبان نمایش داده می‌شود.');
+    }).catch(function(e){
+      saving=false;refresh();
+      var c=e&&e.status,m;
+      if(c===401)m='توکن قبول نشد. ممکن است اشتباه یا منقضی شده باشد.';
+      else if(c===403||c===404)m='این توکن اجازهٔ نوشتن در مخزن «'+repo+'» را ندارد، یا نام مخزن اشتباه است.';
+      else if(c)m='GitHub خطا داد (کد '+fa(c)+'). کمی بعد دوباره تلاش کنید.';
+      else m='به GitHub وصل نشد. اینترنت را بررسی کنید یا از دکمه‌های دانلود پایین استفاده کنید.';
+      say('msg',m);
+    });
   }
 }
 
@@ -294,7 +350,20 @@ function render(){
   if(!adminOn)wrap.appendChild(h('div',{class:'foot'},h('button',{class:'link',type:'button',text:'ورود مسئولان برگزاری',onclick:function(){showAdmin=true;tab='manage';render();}})));
   app.appendChild(wrap);
 }
-render();
+app.appendChild(h('p',{class:'eyebrow',text:'در حال بارگذاری...'}));
+(function(){
+  var done=false,ctl=window.AbortController?new AbortController():null;
+  function finish(d){
+    if(done)return;done=true;
+    if(d&&Array.isArray(d.ranges)&&d.ranges.length&&d.ranges.every(function(r){return typeof r.from==='number'&&typeof r.to==='number';})){state=d;}
+    render();
+  }
+  var timer=setTimeout(function(){if(ctl)ctl.abort();finish(null);},7000);
+  fetch('ranges.json?t='+Date.now(),{cache:'no-store',signal:ctl?ctl.signal:undefined})
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(d){clearTimeout(timer);finish(d);})
+    .catch(function(){clearTimeout(timer);finish(null);});
+})();
 })();
 </script>
 </body></html>

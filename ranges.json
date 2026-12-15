@@ -1,0 +1,35 @@
+{
+  "exam": "آزمون نمونه",
+  "sample": true,
+  "url": "",
+  "ranges": [
+    {
+      "from": 1,
+      "to": 400,
+      "building": "الف",
+      "floor": "1",
+      "cls": "101"
+    },
+    {
+      "from": 401,
+      "to": 800,
+      "building": "الف",
+      "floor": "1",
+      "cls": "102"
+    },
+    {
+      "from": 801,
+      "to": 1232,
+      "building": "ب",
+      "floor": "2",
+      "cls": "201"
+    },
+    {
+      "from": 1233,
+      "to": 2000,
+      "building": "ب",
+      "floor": "4",
+      "cls": "101"
+    }
+  ]
+}
