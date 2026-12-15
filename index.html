@@ -63,6 +63,7 @@ th{font-size:.85rem;color:var(--muted);font-weight:500}
 @media (prefers-reduced-motion:no-preference){.result .tile{animation:rise .25s ease-out}}
 @keyframes rise{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
 
+.dbody{display:flex;flex-direction:column;gap:14px;padding-top:12px}summary{cursor:pointer;color:var(--muted)}
 .qrbox{display:flex;justify-content:center}.qrbox canvas{width:min(100%,16rem);height:auto;border:1px solid var(--line);border-radius:6px}
 </style></head><body>
 <div id="app" dir="rtl" lang="fa"></div>
@@ -202,8 +203,9 @@ function manageView(){
   var total=h('p',{class:'eyebrow num',id:'total'});
   var saveBtn=h('button',{class:'btn',type:'button',text:'ذخیره و انتشار برای داوطلبان',onclick:publish});
   var backupBtn=h('button',{class:'btn ghost',type:'button',text:'دانلود نسخهٔ پشتیبان (index.html)',onclick:backup});
-  var jsonBtn=h('button',{class:'btn ghost',type:'button',text:'دانلود ranges.json',onclick:function(){
-    if(validate().length)return;download(new Blob([JSON.stringify(nextData(),null,2)],{type:'application/json'}),'ranges.json');}});
+  var jsonBtn=h('button',{class:'btn',type:'button',text:'ذخیره: دانلود ranges.json',onclick:function(){
+    if(validate().length)return;download(new Blob([JSON.stringify(nextData(),null,2)],{type:'application/json'}),'ranges.json');
+    say('msg ok','فایل ranges.json دانلود شد. حالا آن را در GitHub بارگذاری کنید تا داوطلبان تغییر را ببینند (مراحل را در زیر ببینید).');}});
   var repoIn=h('input',{id:'gh-repo',type:'text',dir:'ltr',autocomplete:'off',placeholder:'نام‌کاربری/نام‌مخزن'});
   var tokenIn=h('input',{id:'gh-token',type:'password',dir:'ltr',autocomplete:'off',placeholder:'github_pat_...'});
   var remember=h('input',{id:'gh-remember',type:'checkbox',checked:true});
@@ -270,12 +272,21 @@ function manageView(){
     list,
     h('div',{class:'row-actions'},addBtn,clearBtn),
     total,issuesBox,
-    h('div',{class:'field'},h('label',{for:'gh-repo',text:'مخزن GitHub'}),repoIn),
-    h('div',{class:'field'},h('label',{for:'gh-token',text:'توکن GitHub (فقط روی همین دستگاه می‌ماند)'}),tokenIn),
-    h('label',{for:'gh-remember',class:'eyebrow'},remember,' توکن را در این مرورگر نگه دار'),
-    h('div',{class:'row-actions'},saveBtn),status,
-    h('p',{class:'eyebrow',text:'اگر GitHub در دسترس نبود، از این دو دکمه فایل بگیرید و خودتان در مخزن بارگذاری کنید.'}),
-    h('div',{class:'row-actions'},backupBtn,jsonBtn));
+    h('div',{class:'row-actions'},jsonBtn),
+    status,
+    h('ol',{class:'issues'},
+      h('li',{text:'بعد از دانلود، صفحهٔ بارگذاری GitHub را باز کنید (لینک زیر).'}),
+      h('li',{text:'فایل ranges.json را بکشید و رها کنید و Commit changes را بزنید.'}),
+      h('li',{text:'یکی دو دقیقه بعد بازه‌های جدید برای داوطلبان نمایش داده می‌شود.'})),
+    h('a',{class:'link',href:(/^[\w.-]+\/[\w.-]+$/.test(repoIn.value)?'https://github.com/'+repoIn.value+'/upload/main':'https://github.com'),target:'_blank',rel:'noopener',text:'باز کردن صفحهٔ بارگذاری در GitHub'}),
+    h('details',null,h('summary',{text:'ذخیرهٔ مستقیم با توکن GitHub (اختیاری)'}),
+      h('div',{class:'dbody'},
+        h('div',{class:'field'},h('label',{for:'gh-repo',text:'مخزن GitHub'}),repoIn),
+        h('div',{class:'field'},h('label',{for:'gh-token',text:'توکن GitHub (فقط روی همین دستگاه می‌ماند)'}),tokenIn),
+        h('label',{for:'gh-remember',class:'eyebrow'},remember,' توکن را در این مرورگر نگه دار'),
+        h('div',{class:'row-actions'},saveBtn))),
+    h('details',null,h('summary',{text:'نسخهٔ پشتیبان کل برنامه'}),
+      h('div',{class:'dbody'},h('div',{class:'row-actions'},backupBtn))));
   refresh();
   return [panel,qrPanel()];
 
