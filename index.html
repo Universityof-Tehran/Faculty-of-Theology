@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>جای نشستن داوطلبان</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap">
 <style data-keep>
+@font-face{font-family:"Vazirmatn";font-style:normal;font-weight:400;font-display:swap;src:url("Vazirmatn-Regular.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-style:normal;font-weight:600;font-display:swap;src:url("Vazirmatn-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-style:normal;font-weight:700;font-display:swap;src:url("Vazirmatn-Bold.woff2") format("woff2")}
 /* Layout: faculty brand header (logo + names), then one narrow column with sign-style tiles for building / floor / class / seat. Palette taken from the faculty emblem: cyan on white. */
 :root{
   --bg:#eef4f7; --surface:#ffffff; --fg:#0f2530; --muted:#4c6270; --line:#cfdde5;
@@ -40,12 +42,12 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 .btn.warn{background:var(--danger);color:var(--surface)}
 .row-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .result{display:flex;flex-direction:column;gap:14px}
-.sentence{margin:0;font-size:1.05rem}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:10px}
-.tile{border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:0;background:var(--accent);color:var(--accent-fg);min-width:0}
+.sentence{margin:0;font-size:1.2rem;font-weight:600;line-height:1.8}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:12px}
+.tile{border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:0;background:var(--accent);color:var(--accent-fg);min-width:0}
 .tile.seat{background:var(--sign);color:var(--sign-fg)}
-.tile span{font-size:.85rem;opacity:.85}
-.tile b{font-size:2.4rem;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.tile span{font-size:1rem;opacity:.92}
+.tile b{font-size:clamp(2.6rem,12vw,3.6rem);line-height:1.2;font-weight:700;overflow-wrap:anywhere}
 .msg{margin:0;padding:10px 12px;border-radius:6px;background:var(--danger-bg);color:var(--danger)}
 .msg.ok{background:var(--ok-bg);color:var(--fg)}
 .msg.info{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
@@ -139,6 +141,7 @@ function qrPanel(){
 
 /* ---------- find view ---------- */
 function findView(){
+  function reset(){lookup.num='';lookup.name='';lookup.searched=false;numIn.value='';nameIn.value='';show();numIn.focus();}
   var out=h('div',{id:'out',role:'status','aria-live':'polite'});
   function show(){
     out.textContent='';
@@ -156,7 +159,9 @@ function findView(){
         h('div',{class:'tile'},h('span',{text:'طبقه'}),h('b',{class:'num',text:fa(r.floor)})),
         h('div',{class:'tile'},h('span',{text:'کلاس'}),h('b',{class:'num',text:fa(r.cls)})),
         h('div',{class:'tile seat'},h('span',{text:r.row?'ردیف':'شمارهٔ صندلی'}),h('b',{class:'num',text:fa(r.row||r.seat)}))));
+    res.appendChild(h('div',{class:'row-actions'},h('button',{class:'btn ghost',type:'button',text:'جستجوی داوطلب دیگر',onclick:reset})));
     out.appendChild(res);
+    try{out.scrollIntoView({block:'nearest'});}catch(e){}
   }
   var form=h('form',{class:'panel',novalidate:true,onsubmit:function(e){
       e.preventDefault();lookup.name=nameIn.value;lookup.num=numIn.value;lookup.searched=true;show();}},
@@ -304,7 +309,7 @@ function manageView(){
   function backup(){
     if(validate().length)return;
     var json=JSON.stringify(nextData()).replace(/</g,'\\u003c');
-    var doc='<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<title>جای نشستن داوطلبان</title>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap">\n<style data-keep>'+STYLE_TXT+'</style></head><body>\n<div id="app" dir="rtl" lang="fa"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="code">\n'+CODE_TXT+'<\/script>\n</body></html>';
+    var doc='<!doctype html>\n<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<title>جای نشستن داوطلبان</title>\n<style data-keep>'+STYLE_TXT+'</style></head><body>\n<div id="app" dir="rtl" lang="fa"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="code">\n'+CODE_TXT+'<\/script>\n</body></html>';
     download(new Blob([doc],{type:'text/html'}),'index.html');
     say('msg ok','فایل index.html دانلود شد. آن را در مخزن جای فایل قبلی بارگذاری کنید.');
   }
